@@ -1,0 +1,161 @@
+/* Importa a fonte Delius do Google Fonts (precisa vir ANTES de qualquer outra regra). */
+@import url('https://fonts.googleapis.com/css2?family=Delius&display=swap');
+
+/* Carrega o Tailwind CSS v4 (substitui as antigas diretivas @tailwind base/components/utilities). */
+@import 'tailwindcss';
+
+/*
+  @theme é o jeito do Tailwind v4 de configurar o design system direto no CSS
+  (substitui o tailwind.config.js). Cada variável vira utilitários automaticamente:
+  --color-magenta-500 => bg-magenta-500, text-magenta-500, border-magenta-500...
+*/
+@theme {
+  /* Fonte global: Delius (com fallbacks) => classe "font-delius" */
+  --font-delius: 'Delius', 'Comic Sans MS', cursive, sans-serif;
+
+  /* ===== Paleta: magenta, rosa, verde, azul e violeta ===== */
+  --color-magenta-100: #fde4f8;
+  --color-magenta-400: #ee4fd0;
+  --color-magenta-500: #d91fb4;
+  --color-magenta-600: #b3138f;
+
+  --color-rosa-100: #ffe3ee;
+  --color-rosa-400: #ff7aa8;
+  --color-rosa-500: #ff4f8b;
+  --color-rosa-600: #e02e6d;
+
+  --color-verde-100: #dcfbe7;
+  --color-verde-400: #4fdc8a;
+  --color-verde-500: #22c56b;
+  --color-verde-600: #15a055;
+
+  --color-azul-100: #dcf0ff;
+  --color-azul-400: #4fb3ff;
+  --color-azul-500: #1e93f0;
+  --color-azul-600: #0f74c8;
+
+  --color-violeta-100: #ece4ff;
+  --color-violeta-400: #9b78ff;
+  --color-violeta-500: #7c4dff;
+  --color-violeta-600: #5f30e0;
+
+  /* Cor de tinta (texto): sempre preto, como pedido */
+  --color-tinta: #000000;
+  /* Fundo do papel (claro, para o texto preto ter contraste) */
+  --color-papel: #fff8fd;
+
+  /* ===== Sombras de elevação (antes "antigravity", agora "flutua") ===== */
+  --shadow-flutua: 0 14px 28px -8px rgb(124 77 255 / 0.25), 0 6px 10px -4px rgb(217 31 180 / 0.15);
+  --shadow-flutua-forte: 0 22px 40px -10px rgb(124 77 255 / 0.4), 0 10px 16px -6px rgb(255 79 139 / 0.3);
+
+  /* ===== Animação de flutuar (antes "float") ===== */
+  --animate-flutuar: flutuar 4s ease-in-out infinite;
+  @keyframes flutuar {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+  }
+}
+
+/* Estilos base: aplicados ao <body> inteiro. */
+@layer base {
+  body {
+    font-family: var(--font-delius);
+    color: var(--color-tinta);
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+    /* Fundo com manchas suaves de todas as cores da paleta */
+    background-color: var(--color-papel);
+    background-image:
+      radial-gradient(at 8% 10%, var(--color-magenta-100) 0, transparent 45%),
+      radial-gradient(at 92% 8%, var(--color-azul-100) 0, transparent 45%),
+      radial-gradient(at 90% 92%, var(--color-violeta-100) 0, transparent 45%),
+      radial-gradient(at 10% 90%, var(--color-verde-100) 0, transparent 45%),
+      radial-gradient(at 50% 50%, var(--color-rosa-100) 0, transparent 55%);
+    background-attachment: fixed;
+  }
+  ::selection {
+    background: var(--color-violeta-400);
+    color: #000;
+  }
+}
+
+/* Componentes reutilizáveis (classes próprias, construídas com a paleta). */
+@layer components {
+  /*
+    .btn-arco: botão com elevação + contorno multicolorido no hover.
+    Truque: borda transparente + duas camadas de fundo.
+      - 1ª camada (padding-box): a cor de preenchimento do botão (--preenche)
+      - 2ª camada (border-box): gradiente arco-íris, que só aparece na borda
+  */
+  .btn-arco {
+    --preenche: var(--color-violeta-400);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.7rem 1.4rem;
+    border: 3px solid transparent;
+    border-radius: 1rem;
+    color: #000;
+    font-weight: 700;
+    cursor: pointer;
+    background:
+      linear-gradient(var(--preenche), var(--preenche)) padding-box,
+      linear-gradient(var(--preenche), var(--preenche)) border-box;
+    box-shadow: var(--shadow-flutua);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+  .btn-arco:hover {
+    transform: translateY(-3px); /* leve elevação */
+    box-shadow: var(--shadow-flutua-forte);
+    background:
+      linear-gradient(var(--preenche), var(--preenche)) padding-box,
+      linear-gradient(
+        120deg,
+        var(--color-magenta-500),
+        var(--color-rosa-500),
+        var(--color-verde-500),
+        var(--color-azul-500),
+        var(--color-violeta-500)
+      ) border-box; /* contorno com todas as cores */
+  }
+  .btn-arco:active { transform: translateY(0); }
+  .btn-arco:focus-visible { outline: 3px solid #000; outline-offset: 3px; }
+
+  /* Botões só com ícone (lápis, X, lupa): quadrados e compactos */
+  .btn-icone { padding: 0.45rem; width: 2.5rem; height: 2.5rem; border-radius: 0.8rem; }
+
+  /* Variações de cor do preenchimento */
+  .btn-magenta { --preenche: var(--color-magenta-400); }
+  .btn-rosa    { --preenche: var(--color-rosa-400); }
+  .btn-verde   { --preenche: var(--color-verde-400); }
+  .btn-azul    { --preenche: var(--color-azul-400); }
+  .btn-violeta { --preenche: var(--color-violeta-400); }
+
+  /* Cartão "flutuante" (vidro fosco + borda suave + sombra) */
+  .cartao {
+    background: rgb(255 255 255 / 0.75);
+    backdrop-filter: blur(14px);
+    border: 2px solid rgb(255 255 255 / 0.9);
+    border-radius: 1.5rem;
+    box-shadow: var(--shadow-flutua);
+    padding: 1.5rem;
+  }
+
+  /* Campos de texto */
+  .campo {
+    width: 100%;
+    background: #fff;
+    color: #000;
+    border: 3px solid var(--color-violeta-400);
+    border-radius: 1rem;
+    padding: 0.7rem 1rem;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .campo::placeholder { color: rgb(0 0 0 / 0.5); }
+  .campo:focus {
+    border-color: var(--color-magenta-500);
+    box-shadow: 0 0 0 4px rgb(217 31 180 / 0.2);
+  }
+}

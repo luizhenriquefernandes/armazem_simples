@@ -1,0 +1,593 @@
+<!doctype html><html lang='pt-BR'><head><meta charset='utf-8'><link href='https://fonts.googleapis.com/css2?family=Delius&display=swap' rel='stylesheet'><style>
+@page { size: A4; margin: 18mm 16mm; }
+body { font-family: 'Delius', 'DejaVu Sans', sans-serif; color: #000; font-size: 11pt; line-height: 1.5; }
+h1 { font-size: 24pt; border-bottom: 5px solid; border-image: linear-gradient(90deg,#d91fb4,#ff4f8b,#22c56b,#1e93f0,#7c4dff) 1; padding-bottom: 6px; }
+h2 { font-size: 16pt; color: #5f30e0; margin-top: 26px; page-break-after: avoid; }
+h3 { font-size: 13pt; color: #b3138f; page-break-after: avoid; }
+code { background: #fde4f8; padding: 1px 4px; border-radius: 4px; font-family: 'DejaVu Sans Mono', monospace; font-size: 9pt; }
+pre { background: #f4f0ff; border-left: 5px solid #7c4dff; padding: 10px; border-radius: 6px; white-space: pre-wrap; page-break-inside: avoid; }
+pre code { background: none; padding: 0; }
+table { border-collapse: collapse; width: 100%; margin: 10px 0; page-break-inside: avoid; font-size: 10pt; }
+th { background: #ece4ff; }
+th, td { border: 1px solid #9b78ff; padding: 5px 8px; text-align: left; vertical-align: top; }
+hr { border: 0; border-top: 2px dashed #ee4fd0; margin: 24px 0; }
+</style></head><body><h1>Armazém Clientes — Documentação do Frontend</h1>
+<p>Aplicação <strong>Angular 22 + Tailwind CSS v4 + TypeScript</strong> que conversa com o backend <strong>Spring Boot + MariaDB</strong> em <code>http://localhost:8080/clientes</code>.</p>
+<h2>1. Visão geral</h2>
+<h3>1.1 O que a aplicação faz</h3>
+<table>
+<thead>
+<tr>
+<th>Ação</th>
+<th>Botão</th>
+<th>Chamada HTTP</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Listar todos</td>
+<td>🔄 / abertura da tela</td>
+<td><code>GET /clientes</code></td>
+</tr>
+<tr>
+<td>Consultar por número (chave)</td>
+<td>Lupa</td>
+<td><code>GET /clientes/{id}</code></td>
+</tr>
+<tr>
+<td>Consultar por nome (total ou parcial)</td>
+<td>Lupa</td>
+<td><code>GET /clientes</code> + filtro no navegador</td>
+</tr>
+<tr>
+<td>Cadastrar</td>
+<td>Salvar</td>
+<td><code>POST /clientes</code></td>
+</tr>
+<tr>
+<td>Alterar</td>
+<td>Lápis, depois Atualizar</td>
+<td><code>PUT /clientes/{id}</code></td>
+</tr>
+<tr>
+<td>Excluir</td>
+<td>X</td>
+<td><code>DELETE /clientes/{id}</code></td>
+</tr>
+</tbody>
+</table>
+<h3>1.2 Estrutura de pastas</h3>
+<pre><code>frontend/src
+├── index.html                  página única (hospeda &lt;app-root&gt;)
+├── main.ts                     ponto de entrada (inicia o Angular)
+├── styles.css                  Tailwind + @theme (paleta, fonte, botões)
+└── app
+    ├── app.ts / app.html       componente raiz: só mostra &lt;app-cliente /&gt;
+    ├── app.config.ts           configuração global (HttpClient, rotas)
+    ├── models
+    │   └── cliente.model.ts    interfaces TypeScript
+    ├── services
+    │   └── cliente.service.ts  comunicação HTTP com o backend
+    └── components/cliente
+        ├── cliente.component.ts    lógica da tela
+        └── cliente.component.html  visual (template + Tailwind)
+</code></pre>
+<h3>1.3 Arquitetura em camadas</h3>
+<p>Cada camada tem uma única responsabilidade:</p>
+<ol>
+<li><strong>Model</strong> (<code>cliente.model.ts</code>): descreve o formato dos dados.</li>
+<li><strong>Service</strong> (<code>cliente.service.ts</code>): é o único que fala com a API.</li>
+<li><strong>Component</strong> (<code>.ts</code> + <code>.html</code>): controla o estado da tela e reage aos cliques.</li>
+<li><strong>Estilos</strong> (<code>styles.css</code>): define o design system.</li>
+</ol>
+<p>Fluxo de uma ação: <strong>clique → método do componente → service → backend → resposta → atualiza o signal → a tela se redesenha</strong>.</p>
+<hr />
+<h2>2. Tailwind CSS v4 e o <code>@theme</code></h2>
+<h3>2.1 O que mudou em relação ao v3</h3>
+<p>No Tailwind v3 era preciso um <code>tailwind.config.js</code> e as diretivas <code>@tailwind base; @tailwind components; @tailwind utilities;</code>. No <strong>v4</strong> tudo é configurado <strong>no próprio CSS</strong>:</p>
+<ul>
+<li><code>@import 'tailwindcss';</code> substitui as três diretivas.</li>
+<li><code>@theme { ... }</code> substitui o <code>theme.extend</code> do arquivo de configuração.</li>
+<li>Os arquivos <code>tailwind.config.js</code> e <code>postcss.config.js</code> não são necessários. O projeto usa o <code>.postcssrc.json</code> com o plugin <code>@tailwindcss/postcss</code>.</li>
+</ul>
+<h3>2.2 Como o <code>@theme</code> funciona</h3>
+<p>Cada variável CSS declarada com um prefixo especial <strong>gera utilitários automaticamente</strong>:</p>
+<table>
+<thead>
+<tr>
+<th>Variável no <code>@theme</code></th>
+<th>Utilitários gerados</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--color-violeta-500</code></td>
+<td><code>bg-violeta-500</code>, <code>text-violeta-500</code>, <code>border-violeta-500</code>, <code>from-violeta-500</code>...</td>
+</tr>
+<tr>
+<td><code>--font-delius</code></td>
+<td><code>font-delius</code></td>
+</tr>
+<tr>
+<td><code>--shadow-flutua</code></td>
+<td><code>shadow-flutua</code></td>
+</tr>
+<tr>
+<td><code>--animate-flutuar</code></td>
+<td><code>animate-flutuar</code></td>
+</tr>
+</tbody>
+</table>
+<h3>2.3 Explicação do <code>styles.css</code>, bloco a bloco</h3>
+<p><strong>Fonte e Tailwind</strong></p>
+<pre><code class="language-css">@import url('https://fonts.googleapis.com/css2?family=Delius&amp;display=swap');
+@import 'tailwindcss';
+</code></pre>
+<ul>
+<li>A 1ª linha baixa a fonte <strong>Delius</strong> do Google (<code>display=swap</code> mostra texto com fonte reserva enquanto carrega).</li>
+<li>A 2ª carrega o Tailwind. Imports de <code>url()</code> precisam vir primeiro.</li>
+</ul>
+<p><strong>Paleta de cores</strong></p>
+<pre><code class="language-css">@theme {
+  --font-delius: 'Delius', 'Comic Sans MS', cursive, sans-serif;
+  --color-magenta-500: #d91fb4;
+  --color-rosa-500: #ff4f8b;
+  --color-verde-500: #22c56b;
+  --color-azul-500: #1e93f0;
+  --color-violeta-500: #7c4dff;
+  --color-tinta: #000000;
+  --color-papel: #fff8fd;
+}
+</code></pre>
+<ul>
+<li>Cinco famílias de cor, cada uma com os tons <strong>100</strong> (fundo claro), <strong>400</strong> (preenchimento dos botões), <strong>500</strong> (destaque) e <strong>600</strong> (escuro).</li>
+<li><code>--color-tinta</code> é o preto usado em todo o texto, e <code>--color-papel</code> é o fundo claro, que garante contraste.</li>
+<li>A fonte tem alternativas caso o Google Fonts esteja indisponível.</li>
+</ul>
+<p><strong>Sombras e animação (antes "antigravity")</strong></p>
+<pre><code class="language-css">--shadow-flutua: 0 14px 28px -8px rgb(124 77 255 / 0.25), ...;
+--shadow-flutua-forte: 0 22px 40px -10px ...;
+--animate-flutuar: flutuar 4s ease-in-out infinite;
+@keyframes flutuar {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-6px); }
+}
+</code></pre>
+<ul>
+<li>Sombras em duas camadas dão a sensação de elevação (<code>flutua</code> é o normal e <code>flutua-forte</code> é o do hover).</li>
+<li><code>@keyframes flutuar</code> sobe 6px e volta. Os 4s, o <code>ease-in-out</code> e o <code>infinite</code> formam um movimento suave e contínuo.</li>
+</ul>
+<p><strong>Camada <code>base</code></strong></p>
+<pre><code class="language-css">@layer base { body { font-family: var(--font-delius); color: var(--color-tinta); ... } }
+</code></pre>
+<p>Aplica a fonte e o texto preto ao <code>&lt;body&gt;</code>. O fundo usa cinco <code>radial-gradient</code>, um com cada cor da paleta, e <code>background-attachment: fixed</code> mantém o fundo parado ao rolar.</p>
+<p><strong>Camada <code>components</code>: o botão <code>.btn-arco</code></strong></p>
+<pre><code class="language-css">.btn-arco {
+  --preenche: var(--color-violeta-400);
+  border: 3px solid transparent;
+  background:
+    linear-gradient(var(--preenche), var(--preenche)) padding-box,
+    linear-gradient(var(--preenche), var(--preenche)) border-box;
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+.btn-arco:hover {
+  transform: translateY(-3px);
+  background:
+    linear-gradient(var(--preenche), var(--preenche)) padding-box,
+    linear-gradient(120deg, magenta, rosa, verde, azul, violeta) border-box;
+}
+</code></pre>
+<ul>
+<li>A borda é <strong>transparente</strong> e o fundo tem <strong>duas camadas</strong>. A primeira (<code>padding-box</code>) pinta só o interior com a cor do botão. A segunda (<code>border-box</code>) pinta também a área da borda.</li>
+<li>No repouso as duas camadas têm a mesma cor, então a borda não aparece.</li>
+<li>No <code>:hover</code> a segunda camada vira o gradiente arco-íris, e o contorno multicolorido surge.</li>
+<li><code>translateY(-3px)</code> dá a leve elevação, e a <code>transition</code> suaviza tudo.</li>
+<li><code>--preenche</code> é uma variável por botão, e as classes <code>.btn-verde</code>, <code>.btn-azul</code> etc. só trocam esse valor.</li>
+</ul>
+<p><strong>Outras classes próprias</strong></p>
+<table>
+<thead>
+<tr>
+<th>Classe</th>
+<th>Função</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>.btn-icone</code></td>
+<td>Botão quadrado 2,5rem para lápis, X e lupa</td>
+</tr>
+<tr>
+<td><code>.cartao</code></td>
+<td>Cartão de vidro fosco (<code>backdrop-filter: blur</code>) com sombra flutuante</td>
+</tr>
+<tr>
+<td><code>.campo</code></td>
+<td>Input branco, borda violeta, e no <code>:focus</code> borda magenta com halo</td>
+</tr>
+</tbody>
+</table>
+<h3>2.4 Utilitários Tailwind usados no HTML</h3>
+<table>
+<thead>
+<tr>
+<th>Classe</th>
+<th>Significado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>max-w-4xl mx-auto px-4 py-10</code></td>
+<td>Largura máxima, centralizado, espaçamentos</td>
+</tr>
+<tr>
+<td><code>flex flex-col sm:flex-row gap-3</code></td>
+<td>Flexbox; coluna no celular, linha a partir de <code>sm</code> (640px)</td>
+</tr>
+<tr>
+<td><code>text-5xl font-bold tracking-tight</code></td>
+<td>Tamanho, peso e espaçamento de letras</td>
+</tr>
+<tr>
+<td><code>bg-gradient-to-r from-… via-… to-…</code></td>
+<td>Gradiente horizontal de cores</td>
+</tr>
+<tr>
+<td><code>bg-clip-text text-transparent</code></td>
+<td>Recorta o fundo no formato do texto (título colorido)</td>
+</tr>
+<tr>
+<td><code>animate-flutuar</code></td>
+<td>Animação definida no <code>@theme</code></td>
+</tr>
+<tr>
+<td><code>animate-spin</code></td>
+<td>Gira o ícone 🔄 enquanto carrega</td>
+</tr>
+<tr>
+<td><code>overflow-x-auto</code></td>
+<td>Rolagem horizontal da tabela no celular</td>
+</tr>
+<tr>
+<td><code>border-b-4 border-violeta-400</code></td>
+<td>Borda inferior de 4px na cor violeta</td>
+</tr>
+<tr>
+<td><code>!bg-verde-100</code></td>
+<td>O <code>!</code> força prioridade sobre o estilo do <code>.cartao</code></td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2>3. TypeScript e as interfaces</h2>
+<h3>3.1 O que é uma interface</h3>
+<p>Uma <strong>interface</strong> é um molde que só existe na compilação. Ela diz quais campos um objeto tem e de que tipo, e o compilador avisa se algo estiver errado. Não gera código JavaScript.</p>
+<h3>3.2 <code>cliente.model.ts</code></h3>
+<pre><code class="language-ts">export interface Cliente {
+  id_cliente?: number;
+  nome: string;
+}
+
+export interface ErroApi {
+  timestamp: string;
+  status: number;
+  mensagem?: string;
+  erros?: { [campo: string]: string };
+}
+</code></pre>
+<ul>
+<li><code>export</code> permite importar a interface em outros arquivos.</li>
+<li><code>id_cliente?: number</code>: o <code>?</code> torna o campo <strong>opcional</strong>. Ao cadastrar, quem gera o id é o banco (<code>IDENTITY</code>). O nome com underscore é igual ao da entidade Java.</li>
+<li><code>nome: string</code>: obrigatório, como o <code>@Column(nullable = false)</code> do backend.</li>
+<li><code>ErroApi</code> espelha o JSON do <code>GlobaleExceptionHandler</code>:</li>
+<li><code>erros</code> → resposta <strong>400</strong> (validação), por exemplo <code>{ "nome": "não pode ser vazio" }</code>.</li>
+<li><code>mensagem</code> → resposta <strong>404</strong> (cliente não encontrado).</li>
+<li><code>{ [campo: string]: string }</code> é um <em>index signature</em>, um objeto cujas chaves são textos e os valores também.</li>
+</ul>
+<h3>3.3 Conceitos de TypeScript usados no projeto</h3>
+<table>
+<thead>
+<tr>
+<th>Conceito</th>
+<th>Exemplo</th>
+<th>Explicação</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tipagem</td>
+<td><code>nome = ''</code></td>
+<td>O compilador impede atribuir número a um texto</td>
+</tr>
+<tr>
+<td>Genéricos</td>
+<td><code>signal&lt;Cliente[]&gt;([])</code>, <code>http.get&lt;Cliente[]&gt;(url)</code></td>
+<td>Informa o tipo que o contêiner ou a resposta carrega</td>
+</tr>
+<tr>
+<td>Opcional</td>
+<td><code>idEdicao?: number</code></td>
+<td>Pode ser <code>undefined</code></td>
+</tr>
+<tr>
+<td><code>readonly</code></td>
+<td><code>private readonly API_URL</code></td>
+<td>Não pode ser reatribuído</td>
+</tr>
+<tr>
+<td><code>private</code></td>
+<td><code>private tratarErro()</code></td>
+<td>Visível só dentro da classe</td>
+</tr>
+<tr>
+<td>Optional chaining</td>
+<td><code>apiErro.erros?.['nome']</code></td>
+<td>Lê sem quebrar se <code>erros</code> for <code>undefined</code></td>
+</tr>
+<tr>
+<td>Nullish coalescing</td>
+<td><code>apiErro.mensagem ?? padrao</code></td>
+<td>Usa <code>padrao</code> se for <code>null</code> ou <code>undefined</code></td>
+</tr>
+<tr>
+<td>Spread</td>
+<td><code>{ ...cliente }</code></td>
+<td>Copia um objeto</td>
+</tr>
+<tr>
+<td>Arrow function</td>
+<td><code>(c) =&gt; c.nome</code></td>
+<td>Função curta</td>
+</tr>
+<tr>
+<td>Template string</td>
+<td><code>`${API_URL}/${id}`</code></td>
+<td>Texto com variáveis embutidas</td>
+</tr>
+<tr>
+<td><code>void</code></td>
+<td><code>Observable&lt;void&gt;</code></td>
+<td>Sem valor de retorno (DELETE responde 204)</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2>4. O serviço HTTP (<code>cliente.service.ts</code>)</h2>
+<pre><code class="language-ts">@Injectable({ providedIn: 'root' })
+export class ClienteService {
+  private readonly http = inject(HttpClient);
+  private readonly API_URL = 'http://localhost:8080/clientes';
+  ...
+}
+</code></pre>
+<ul>
+<li><code>@Injectable</code> marca a classe como serviço, e <code>providedIn: 'root'</code> cria <strong>uma única instância</strong> para o app inteiro.</li>
+<li><code>inject(HttpClient)</code> é a injeção de dependência moderna, que substitui o construtor.</li>
+<li>Cada método devolve um <strong><code>Observable</code></strong>: ele não faz a requisição sozinho, ela só acontece quando alguém chama <code>.subscribe()</code>.</li>
+<li>O genérico (<code>get&lt;Cliente[]&gt;</code>) diz qual formato a resposta tem.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Método</th>
+<th>HTTP</th>
+<th>URL</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>listar()</code></td>
+<td>GET</td>
+<td><code>/clientes</code></td>
+</tr>
+<tr>
+<td><code>buscarPorId(id)</code></td>
+<td>GET</td>
+<td><code>/clientes/{id}</code></td>
+</tr>
+<tr>
+<td><code>cadastrar(c)</code></td>
+<td>POST</td>
+<td><code>/clientes</code> (corpo JSON)</td>
+</tr>
+<tr>
+<td><code>atualizar(id, c)</code></td>
+<td>PUT</td>
+<td><code>/clientes/{id}</code> (corpo JSON)</td>
+</tr>
+<tr>
+<td><code>excluir(id)</code></td>
+<td>DELETE</td>
+<td><code>/clientes/{id}</code></td>
+</tr>
+</tbody>
+</table>
+<p>O <strong>CORS</strong> do backend (<code>CorsConfig</code>) já autoriza <code>http://localhost:4200</code> e os métodos GET, POST, PUT e DELETE.</p>
+<hr />
+<h2>5. O componente (<code>cliente.component.ts</code>)</h2>
+<h3>5.1 Decorator e injeção</h3>
+<pre><code class="language-ts">@Component({
+  selector: 'app-cliente',
+  imports: [FormsModule],
+  templateUrl: './cliente.component.html',
+})
+export class ClienteComponent implements OnInit {
+  private readonly service = inject(ClienteService);
+</code></pre>
+<ul>
+<li><code>selector</code> é o nome da tag HTML do componente.</li>
+<li><code>imports: [FormsModule]</code> habilita o <code>[(ngModel)]</code> nos inputs. Nas versões novas do Angular o componente já é <em>standalone</em> por padrão.</li>
+<li><code>implements OnInit</code> obriga a ter <code>ngOnInit()</code>, executado uma vez ao abrir a tela.</li>
+</ul>
+<h3>5.2 Estado com Signals</h3>
+<pre><code class="language-ts">clientes = signal&lt;Cliente[]&gt;([]);
+carregando = signal(false);
+modoEdicao = signal(false);
+mensagemSucesso = signal('');
+mensagemErro = signal('');
+filtroAtivo = signal(false);
+</code></pre>
+<ul>
+<li>Um <strong>signal</strong> é uma caixa com um valor. Lê-se com <code>clientes()</code> e altera-se com <code>clientes.set(novo)</code>.</li>
+<li>Quando o valor muda, o Angular atualiza <strong>só os pedaços da tela</strong> que dependem dele.</li>
+<li><code>nome</code>, <code>idEdicao</code> e <code>termoBusca</code> são campos comuns, ligados aos inputs com <code>ngModel</code>.</li>
+</ul>
+<h3>5.3 Métodos</h3>
+<table>
+<thead>
+<tr>
+<th>Método</th>
+<th>O que faz</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ngOnInit()</code></td>
+<td>Chama <code>carregarClientes()</code> ao abrir a tela</td>
+</tr>
+<tr>
+<td><code>carregarClientes()</code></td>
+<td><code>GET /clientes</code>, preenche a tabela e liga/desliga o <code>carregando</code></td>
+</tr>
+<tr>
+<td><code>consultar()</code></td>
+<td>Lupa. Se o termo tem só dígitos (<code>/^\d+$/</code>), usa <code>buscarPorId</code>. Senão baixa a lista e filtra por nome</td>
+</tr>
+<tr>
+<td><code>limparBusca()</code></td>
+<td>Zera o campo e recarrega tudo</td>
+</tr>
+<tr>
+<td><code>salvar()</code></td>
+<td>Valida o nome. Se <code>modoEdicao</code>, faz PUT, senão POST</td>
+</tr>
+<tr>
+<td><code>prepararEdicao(c)</code></td>
+<td>Lápis. Copia os dados para o formulário e rola a página para cima</td>
+</tr>
+<tr>
+<td><code>cancelarEdicao()</code></td>
+<td>Sai do modo edição e limpa o formulário</td>
+</tr>
+<tr>
+<td><code>excluir(c)</code></td>
+<td>X. Pede <code>confirm()</code>, depois DELETE e recarrega</td>
+</tr>
+<tr>
+<td><code>tratarErro()</code></td>
+<td>Converte o erro HTTP em mensagem amigável</td>
+</tr>
+<tr>
+<td><code>limparMensagens()</code></td>
+<td>Esconde os avisos</td>
+</tr>
+</tbody>
+</table>
+<h3>5.4 O <code>subscribe</code></h3>
+<pre><code class="language-ts">this.service.listar().subscribe({
+  next: (dados) =&gt; { ... },   // sucesso
+  error: (err)  =&gt; { ... },   // falha
+});
+</code></pre>
+<p><code>next</code> roda quando a resposta chega, e <code>error</code> roda se o backend devolver erro (400, 404, 500) ou estiver desligado.</p>
+<h3>5.5 Busca por nome (total ou parcial)</h3>
+<pre><code class="language-ts">const normaliza = (s: string) =&gt;
+  s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+dados.filter((c) =&gt; normaliza(c.nome).includes(normaliza(termo)));
+</code></pre>
+<ul>
+<li><code>normalize('NFD')</code> separa letra e acento (<code>é</code> vira <code>e</code> + <code>´</code>).</li>
+<li>A expressão regular <code>\p{Diacritic}</code> remove os acentos, e <code>toLowerCase()</code> ignora maiúsculas.</li>
+<li><code>includes</code> aceita nome <strong>total ou parcial</strong>: "mar" encontra "Maria" e "Tamara".</li>
+</ul>
+<h3>5.6 Tratamento de erros</h3>
+<pre><code class="language-ts">if (err.status === 0 || !apiErro)  → &quot;Servidor inacessível&quot; ou mensagem padrão
+else if (apiErro.erros?.['nome'])  → mensagem de validação do campo nome (400)
+else                               → apiErro.mensagem ?? padrao (404 etc.)
+</code></pre>
+<p>O status <code>0</code> significa que o navegador nem chegou ao servidor, por exemplo com o backend desligado.</p>
+<hr />
+<h2>6. O template (<code>cliente.component.html</code>)</h2>
+<h3>6.1 Sintaxe do Angular</h3>
+<table>
+<thead>
+<tr>
+<th>Sintaxe</th>
+<th>Uso</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>{{ c.nome }}</code></td>
+<td>Interpolação: mostra um valor</td>
+</tr>
+<tr>
+<td><code>(click)="salvar()"</code></td>
+<td>Evento: executa ao clicar</td>
+</tr>
+<tr>
+<td><code>(ngSubmit)="salvar()"</code></td>
+<td>Evento: envio do formulário (Enter ou botão)</td>
+</tr>
+<tr>
+<td><code>[(ngModel)]="nome"</code></td>
+<td>Ligação de mão dupla input ↔ variável</td>
+</tr>
+<tr>
+<td><code>[class.animate-spin]="carregando()"</code></td>
+<td>Liga a classe CSS conforme a condição</td>
+</tr>
+<tr>
+<td><code>@if (...) { } @else { }</code></td>
+<td>Exibição condicional</td>
+</tr>
+<tr>
+<td><code>@for (c of clientes(); track c.id_cliente)</code></td>
+<td>Repetição. O <code>track</code> ajuda o Angular a reaproveitar as linhas</td>
+</tr>
+</tbody>
+</table>
+<h3>6.2 Seções da tela</h3>
+<ol>
+<li><strong>Cabeçalho</strong> com a classe <code>animate-flutuar</code> e o título em gradiente.</li>
+<li><strong>Avisos</strong> de sucesso (verde) e erro (rosa), exibidos só quando o signal tem texto.</li>
+<li><strong>Formulário</strong> que alterna entre "Novo cliente" e "Editar cliente". O botão Cancelar só existe em modo edição.</li>
+<li><strong>Consulta</strong>: campo de busca, lupa 🔍 e botão 🔄 para voltar à lista completa.</li>
+<li><strong>Tabela</strong> com Nº, Nome e Ações (lápis e X). Se estiver vazia, aparece um quadro tracejado com a mensagem.</li>
+</ol>
+<h3>6.3 Ícones</h3>
+<p>Os ícones lápis, X e lupa são <strong>SVG inline</strong> com <code>stroke="currentColor"</code>. Eles herdam a cor do texto (preto), não dependem de bibliotecas e não precisam de internet.</p>
+<h3>6.4 Acessibilidade</h3>
+<ul>
+<li><code>title</code> e <code>aria-label</code> nos botões de ícone.</li>
+<li><code>role="status"</code> e <code>role="alert"</code> anunciam as mensagens em leitores de tela.</li>
+<li><code>:focus-visible</code> nos botões mostra um contorno preto ao navegar pelo teclado.</li>
+</ul>
+<hr />
+<h2>7. Arquivos de configuração</h2>
+<p><strong><code>app.config.ts</code></strong></p>
+<pre><code class="language-ts">providers: [
+  provideBrowserGlobalErrorListeners(),
+  provideHttpClient(),   // habilita o HttpClient
+  provideRouter(routes)
+]
+</code></pre>
+<p>Sem <code>provideHttpClient()</code> o <code>ClienteService</code> falha ao injetar o <code>HttpClient</code>.</p>
+<p><strong><code>app.ts</code> / <code>app.html</code></strong>: o componente raiz importa <code>ClienteComponent</code> e o template tem apenas <code>&lt;app-cliente /&gt;</code>.</p>
+<p><strong><code>index.html</code></strong>: <code>lang="pt-BR"</code> e o título "Armazém Clientes".</p>
+<hr />
+<h2>8. Como executar</h2>
+<pre><code class="language-bash"># 1) Backend (Spring Boot, porta 8080) — com o MariaDB ligado
+# 2) Frontend
+cd frontend
+npm install
+npm start          # abre em http://localhost:4200
+</code></pre>
+<p>Para gerar a versão de produção: <code>npx ng build</code> (saída em <code>dist/</code>).</p>
+<h2>9. Possíveis melhorias</h2>
+<ul>
+<li>Criar <code>GET /clientes?nome=...</code> no Spring e usar <code>HttpParams</code> no Angular, para filtrar no servidor.</li>
+<li>Adicionar paginação à tabela.</li>
+<li>Substituir o <code>confirm()</code> por um modal no mesmo estilo visual.</li>
+<li>Mover a <code>API_URL</code> para um arquivo de ambiente.</li>
+</ul></body></html>

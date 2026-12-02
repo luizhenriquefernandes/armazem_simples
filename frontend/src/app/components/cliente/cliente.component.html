@@ -1,0 +1,123 @@
+<!-- Container central responsivo -->
+<main class="max-w-4xl mx-auto px-4 py-10">
+
+  <!-- Cabeçalho que flutua suavemente (animate-flutuar vem do @theme) -->
+  <header class="mb-10 text-center animate-flutuar">
+    <h1 class="text-5xl font-bold tracking-tight">
+      Armazém
+      <span class="bg-gradient-to-r from-magenta-500 via-azul-500 to-violeta-500 bg-clip-text text-transparent">Clientes</span>
+    </h1>
+    <p class="mt-2">Cadastre, consulte, altere e remova clientes do seu armazém.</p>
+  </header>
+
+  <!-- Mensagens de sucesso/erro (aparecem só quando o signal tem texto) -->
+  @if (mensagemSucesso()) {
+    <div role="status" class="cartao mb-6 flex items-center justify-between !bg-verde-100 !border-verde-400">
+      <span>✨ {{ mensagemSucesso() }}</span>
+      <button type="button" class="btn-arco btn-icone btn-verde" aria-label="Fechar" (click)="mensagemSucesso.set('')">✕</button>
+    </div>
+  }
+  @if (mensagemErro()) {
+    <div role="alert" class="cartao mb-6 flex items-center justify-between !bg-rosa-100 !border-rosa-400">
+      <span>⚠️ {{ mensagemErro() }}</span>
+      <button type="button" class="btn-arco btn-icone btn-rosa" aria-label="Fechar" (click)="mensagemErro.set('')">✕</button>
+    </div>
+  }
+
+  <!-- ===== Cartão: cadastrar / editar ===== -->
+  <section class="cartao mb-8" aria-labelledby="titulo-form">
+    <h2 id="titulo-form" class="text-xl font-bold mb-4">
+      {{ modoEdicao() ? '✏️ Editar cliente' : '➕ Novo cliente' }}
+    </h2>
+
+    <form (ngSubmit)="salvar()" class="flex flex-col sm:flex-row gap-3">
+      <input id="campo-nome" class="campo flex-1" type="text" name="nome" [(ngModel)]="nome"
+             placeholder="Nome completo do cliente..." autocomplete="off" />
+
+      <div class="flex gap-2">
+        <button id="btn-salvar" type="submit" class="btn-arco btn-verde">
+          {{ modoEdicao() ? 'Atualizar' : 'Salvar' }}
+        </button>
+        @if (modoEdicao()) {
+          <button id="btn-cancelar" type="button" class="btn-arco btn-rosa" (click)="cancelarEdicao()">Cancelar</button>
+        }
+      </div>
+    </form>
+  </section>
+
+  <!-- ===== Cartão: consulta + tabela ===== -->
+  <section class="cartao" aria-labelledby="titulo-lista">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+      <div>
+        <h2 id="titulo-lista" class="text-xl font-bold">Clientes cadastrados</h2>
+        <p class="text-sm">
+          {{ filtroAtivo() ? 'Resultado da consulta' : 'Total' }}: {{ clientes().length }} registro(s)
+        </p>
+      </div>
+
+      <!-- Consulta: aceita número (chave) ou nome total/parcial -->
+      <form (ngSubmit)="consultar()" class="flex gap-2">
+        <input id="campo-busca" class="campo" type="text" name="busca" [(ngModel)]="termoBusca"
+               placeholder="Nº ou nome (total/parcial)" autocomplete="off" />
+        <!-- Lupa: consultar -->
+        <button id="btn-consultar" type="submit" class="btn-arco btn-icone btn-azul shrink-0"
+                title="Consultar" aria-label="Consultar">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
+        </button>
+        <!-- Voltar à lista completa -->
+        <button id="btn-listar" type="button" class="btn-arco btn-icone btn-violeta shrink-0"
+                title="Mostrar todos" aria-label="Mostrar todos" (click)="limparBusca()">
+          <span [class.animate-spin]="carregando()">🔄</span>
+        </button>
+      </form>
+    </div>
+
+    @if (clientes().length > 0) {
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="border-b-4 border-violeta-400">
+              <th class="py-3 px-4">Nº</th>
+              <th class="py-3 px-4">Nome</th>
+              <th class="py-3 px-4 text-right">Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- track: chave única para o Angular reaproveitar as linhas -->
+            @for (c of clientes(); track c.id_cliente) {
+              <tr class="border-b-2 border-magenta-100 hover:bg-white/70 transition-colors">
+                <td class="py-3 px-4">
+                  <span class="px-2 py-1 rounded-lg bg-magenta-100 border-2 border-magenta-400">#{{ c.id_cliente }}</span>
+                </td>
+                <td class="py-3 px-4 font-bold">{{ c.nome }}</td>
+                <td class="py-3 px-4">
+                  <div class="flex justify-end gap-2">
+                    <!-- Lápis: alterar -->
+                    <button type="button" class="btn-arco btn-icone btn-azul" title="Alterar" aria-label="Alterar" (click)="prepararEdicao(c)">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                      </svg>
+                    </button>
+                    <!-- X: excluir -->
+                    <button type="button" class="btn-arco btn-icone btn-rosa" title="Excluir" aria-label="Excluir" (click)="excluir(c)">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true">
+                        <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
+                      </svg>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <div class="text-center py-12 border-4 border-dashed border-violeta-400 rounded-2xl">
+        <p class="font-bold">{{ carregando() ? 'Carregando...' : 'Nenhum cliente encontrado.' }}</p>
+        <p class="text-sm mt-1">Use o campo acima para cadastrar um novo cliente.</p>
+      </div>
+    }
+  </section>
+</main>
